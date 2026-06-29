@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>2D Sandbox Fixed</title>
+<style>
+  body { margin:0; background:#111; color:white; font-family:Arial; text-align:center; }
+  canvas { background:#1c1c1c; display:block; margin:10px auto; border:2px solid #555; }
+</style>
+</head>
+<body>
+
+<h3>2D Minecraft / Roblox 混種（已修穿模版）</h3>
+<p>← → 移動 | ↑ 跳 | 點擊挖方塊 | B 放方塊</p>
+
+<canvas id="c" width="600" height="400"></canvas>
+
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+
+const grid = 20;
+const cols = c.width / grid;
+const rows = c.height / grid;
+
+// 世界
+let world = [];
+for (let y=0; y<rows; y++){
+  world[y] = [];
+  for (let x=0; x<cols; x++){
+    world[y][x] = (y > 12) ? 1 : 0;
+  }
+}
+
+let player = {
+  x: 5,
+  y: 5,
+  vx: 0,
+  vy: 0,
+  onGround: false
+};
+
+let keys = {};
+
+document.addEventListener("keydown", e => keys[e.key]=true);
+document.addEventListener("keyup", e => keys[e.key]=false);
+
+// 挖方塊
+c.addEventListener("click", e=>{
+  let x = Math.floor(e.offsetX / grid);
+  let y = Math.floor(e.offsetY / grid);
+  if (world[y] && world[y][x] === 1){
+    world[y][x] = 0;
+  }
+});
+
+// 放方塊
+document.addEventListener("keydown", e=>{
+  if (e.key === "b"){
+    let x = Math.floor(player.x);
+    let y = Math.floor(player.y + 1);
+    if (world[y] && world[y][x] === 0){
+      world[y][x] = 1;
+    }
+  }
+});
+
+function solid(x, y){
+  return world[y] && world[y][x] === 1;
+}
+
+function update(){
+
+  // 左右移動
+  if (keys["ArrowLeft"]) player.vx = -0.15;
+  else if (keys["ArrowRight"]) player.vx = 0.15;
+  else player.vx *= 0.8;
+
+  // 跳
+  if (keys["ArrowUp"] && player.onGround){
+    player.vy = -0.5;
+    player.onGround = false;
+  }
+
+  // 重力
+  player.vy += 0.02;
+
+  // ===== X 軸 =====
+  player.x += player.vx;
+
+  let topY = Math.floor(player.y);
+  let botY = Math.floor(player.y + 0.9);
+
+  if (solid(Math.floor(player.x), topY) || solid(Math.floor(player.x), botY)){
+    player.x -= player.vx;
+    player.vx = 0;
+  }
+
+  // 邊界
+  if (player.x < 0) player.x = 0;
+  if (player.x > cols - 1) player.x = cols - 1;
+
+  // ===== Y 軸 =====
+  player.y += player.vy;
+
+  let leftX = Math.floor(player.x);
+  let rightX = Math.floor(player.x + 0.9);
+  let footY = Math.floor(player.y + 1);
+
+  player.onGround = false;
+
+  if (
+    solid(leftX, footY) || solid(rightX, footY)
+  ){
+    player.y = footY - 1;
+    player.vy = 0;
+    player.onGround = true;
+  }
+
+  // 天花板
+  let headY = Math.floor(player.y);
+  if (solid(leftX, headY) || solid(rightX, headY)){
+    player.y += 0.1;
+    player.vy = 0;
+  }
+
+  // 掉出地圖保險
+  if (player.y > rows) player.y = rows - 2;
+}
+
+function draw(){
+
+  ctx.clearRect(0,0,c.width,c.height);
+
+  // 方塊
+  for (let y=0; y<rows; y++){
+    for (let x=0; x<cols; x++){
+      if (world[y][x] === 1){
+        ctx.fillStyle = (y > 12) ? "#5a3" : "#777";
+        ctx.fillRect(x*grid, y*grid, grid, grid);
+      }
+    }
+  }
+
+  // 玩家
+  ctx.fillStyle = "lime";
+  ctx.fillRect(player.x*grid, player.y*grid, grid, grid);
+
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>
